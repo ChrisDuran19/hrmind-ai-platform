@@ -1,0 +1,46 @@
+{
+  "version": "1.0.0",
+  "updatedAt": "2025-10-13T07:31:00.752Z",
+  "burnoutThresholds": {
+    "low": 0.3,
+    "moderate": 0.6,
+    "high": 0.8
+  },
+  "recommendations": {
+    "high": [
+      "Toma un descanso inmediato",
+      "Habla con tu supervisor",
+      "Consulta con un profesional de salud mental",
+      "Reduce tu carga de trabajo",
+      "Establece límites claros"
+    ],
+    "moderate": [
+      "Toma descansos regulares",
+      "Prioriza tus tareas",
+      "Practica técnicas de relajación",
+      "Mejora tu balance vida-trabajo",
+      "Comunícate con tu equipo"
+    ],
+    "low": [
+      "Mantén tu rutina actual",
+      "Continúa con buenos hábitos",
+      "Ayuda a tus compañeros",
+      "Busca nuevos desafíos",
+      "Comparte tus estrategias"
+    ]
+  },
+  "interventions": {
+    "immediate": [
+      "Contacto con línea de apoyo psicológico",
+      "Reunión urgente con supervisor",
+      "Reducción temporal de carga",
+      "Día de descanso"
+    ],
+    "preventive": [
+      "Capacitación en manejo de estrés",
+      "Reorganización de tareas",
+      "Mejora de recursos",
+      "Flexibilidad horaria"
+    ]
+  }
+}

@@ -1,0 +1,535 @@
+// ============================================
+// PRISMA SCHEMA - HRMind AI Platform
+// ============================================
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// ============================================
+// CORE MODELS
+// ============================================
+
+model Company {
+  id          String   @id @default(uuid())
+  name        String
+  industry    String
+  size        Int
+  country     String   @default("CO")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  users            User[]
+  evaluations      Evaluation[]
+  employees        Employee[]
+  consultations    Consultation[]
+  packagePurchases PackagePurchase[]
+  professionals    Professional[]
+  projects         Project[]
+  
+  @@map("companies")
+}
+
+model User {
+  id            String   @id @default(uuid())
+  email         String   @unique
+  password      String
+  firstName     String
+  lastName      String
+  role          Role     @default(EMPLOYEE)
+  companyId     String
+  company       Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  
+  evaluations    Evaluation[]
+  climateSurveys ClimateSurvey[]
+  burnoutMetrics BurnoutMetric[]
+  employee       Employee?
+  consultations  Consultation[]
+  reviews        Review[]
+  
+  @@index([companyId])
+  @@index([email])
+  @@map("users")
+}
+
+model Employee {
+  id              String          @id @default(uuid())
+  employeeCode    String          @unique
+  firstName       String
+  lastName        String
+  email           String          @unique
+  phone           String?
+  avatar          String?
+  role            String
+  department      String
+  location        String?
+  joinDate        DateTime
+  status          EmployeeStatus  @default(ACTIVE)
+  performance     Float           @default(0)
+  projects        Int             @default(0)
+  tasksCompleted  Int             @default(0)
+  companyId       String
+  company         Company         @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  userId          String?         @unique
+  user            User?           @relation(fields: [userId], references: [id], onDelete: SetNull)
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  
+  tasks           Task[]
+  projectMembers  ProjectMember[]
+  
+  @@index([companyId])
+  @@index([employeeCode])
+  @@index([status])
+  @@index([department])
+  @@map("employees")
+}
+
+model Project {
+  id              String        @id @default(uuid())
+  name            String
+  description     String?       @db.Text
+  status          ProjectStatus @default(ACTIVE)
+  priority        Priority      @default(MEDIUM)
+  startDate       DateTime?
+  endDate         DateTime?
+  progress        Float         @default(0)
+  companyId       String
+  company         Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  
+  tasks           Task[]
+  members         ProjectMember[]
+  
+  @@index([companyId])
+  @@index([status])
+  @@index([priority])
+  @@map("projects")
+}
+
+model ProjectMember {
+  id          String   @id @default(uuid())
+  projectId   String
+  project     Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  employeeId  String
+  employee    Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  role        String   @default("Member")
+  joinedAt    DateTime @default(now())
+  
+  @@unique([projectId, employeeId])
+  @@index([projectId])
+  @@index([employeeId])
+  @@map("project_members")
+}
+
+model Task {
+  id              String      @id @default(uuid())
+  title           String
+  description     String?     @db.Text
+  status          TaskStatus  @default(PENDING)
+  priority        Priority    @default(MEDIUM)
+  dueDate         DateTime?
+  completedAt     DateTime?
+  estimatedHours  Float?
+  actualHours     Float?
+  projectId       String?
+  project         Project?    @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  assignedTo      String?
+  employee        Employee?   @relation(fields: [assignedTo], references: [id], onDelete: SetNull)
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  
+  @@index([projectId])
+  @@index([assignedTo])
+  @@index([status])
+  @@index([priority])
+  @@index([dueDate])
+  @@map("tasks")
+}
+
+// ============================================
+// EVALUATION SYSTEM MODELS
+// ============================================
+
+model Evaluation {
+  id              String           @id @default(uuid())
+  title           String
+  userId          String
+  companyId       String
+  type            EvaluationType
+  status          EvaluationStatus @default(PENDING)
+  passingScore    Int              @default(60)
+  dueDate         DateTime?
+  responses       Json?
+  score           Float?
+  aiAnalysis      Json?
+  completedAt     DateTime?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([companyId])
+  @@index([status])
+  @@index([type])
+  @@index([createdAt])
+  @@map("evaluations")
+}
+
+model ClimateSurvey {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  responses   Json
+  sentiment   String?
+  score       Float
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  @@index([userId])
+  @@index([createdAt])
+  @@map("climate_surveys")
+}
+
+model BurnoutMetric {
+  id              String    @id @default(uuid())
+  userId          String
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workloadScore   Float
+  stressLevel     Float
+  workHours       Float
+  satisfaction    Float
+  workLifeBalance Float
+  riskScore       Float
+  riskLevel       RiskLevel
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  
+  @@index([userId])
+  @@index([riskLevel])
+  @@index([createdAt])
+  @@map("burnout_metrics")
+}
+
+model BurnoutPrediction {
+  id               String   @id @default(cuid())
+  employeeId       String
+  riskLevel        String
+  riskIndex        Int
+  confidence       Float
+  burnoutScore     Float
+  probabilities    Json
+  recommendations  Json
+  inputData        Json?
+  predictedBy      String?
+  predictedAt      DateTime @default(now())
+  
+  @@index([employeeId])
+  @@index([predictedAt])
+  @@index([riskIndex])
+  @@index([riskLevel])
+  @@map("burnout_predictions")
+}
+
+// ============================================
+// CONSULTATION SYSTEM MODELS
+// ============================================
+
+model Professional {
+  id              String              @id @default(uuid())
+  firstName       String
+  lastName        String
+  email           String              @unique
+  phone           String
+  avatar          String?
+  type            ProfessionalType
+  specialty       String
+  description     String              @db.Text
+  experience      Int
+  rating          Float               @default(0)
+  reviewCount     Int                 @default(0)
+  price           Int
+  languages       Json
+  certifications  Json
+  specialties     Json
+  availability    AvailabilityType    @default(ONLINE)
+  status          ProfessionalStatus  @default(PENDING)
+  isActive        Boolean             @default(true)
+  totalSessions   Int                 @default(0)
+  satisfaction    Float               @default(0)
+  companyId       String?
+  company         Company?            @relation(fields: [companyId], references: [id], onDelete: SetNull)
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+  createdBy       String?
+  
+  consultations   Consultation[]
+  reviews         Review[]
+  schedule        ProfessionalSchedule[]
+  
+  @@index([type])
+  @@index([status])
+  @@index([isActive])
+  @@index([companyId])
+  @@index([email])
+  @@map("professionals")
+}
+
+model ProfessionalSchedule {
+  id              String       @id @default(uuid())
+  professionalId  String
+  professional    Professional @relation(fields: [professionalId], references: [id], onDelete: Cascade)
+  dayOfWeek       Int
+  startTime       String
+  endTime         String
+  isAvailable     Boolean      @default(true)
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+  
+  @@index([professionalId])
+  @@index([dayOfWeek])
+  @@map("professional_schedules")
+}
+
+model Consultation {
+  id              String             @id @default(uuid())
+  professionalId  String
+  professional    Professional       @relation(fields: [professionalId], references: [id], onDelete: Cascade)
+  userId          String
+  user            User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  companyId       String
+  company         Company            @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  date            DateTime
+  time            String
+  duration        Int                @default(60)
+  type            ConsultationType   @default(VIDEO)
+  status          ConsultationStatus @default(PENDING)
+  price           Int
+  paymentStatus   PaymentStatus      @default(PENDING)
+  paymentId       String?
+  notes           String?            @db.Text
+  employeeName    String?
+  employeeEmail   String?
+  meetingLink     String?
+  recordingUrl    String?
+  cancelledAt     DateTime?
+  cancelledBy     String?
+  cancellationReason String?         @db.Text
+  completedAt     DateTime?
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+  
+  review          Review?
+  
+  @@index([professionalId])
+  @@index([userId])
+  @@index([companyId])
+  @@index([status])
+  @@index([date])
+  @@index([paymentStatus])
+  @@map("consultations")
+}
+
+model Review {
+  id              String       @id @default(uuid())
+  consultationId  String       @unique
+  consultation    Consultation @relation(fields: [consultationId], references: [id], onDelete: Cascade)
+  professionalId  String
+  professional    Professional @relation(fields: [professionalId], references: [id], onDelete: Cascade)
+  userId          String
+  user            User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  rating          Int
+  comment         String?      @db.Text
+  isAnonymous     Boolean      @default(false)
+  isPublished     Boolean      @default(true)
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+  
+  @@index([professionalId])
+  @@index([userId])
+  @@index([rating])
+  @@map("reviews")
+}
+
+model ConsultationPayment {
+  id              String         @id @default(uuid())
+  consultationId  String?
+  userId          String
+  companyId       String
+  amount          Int
+  currency        String         @default("COP")
+  paymentMethod   PaymentMethod  @default(CREDIT_CARD)
+  paymentStatus   PaymentStatus  @default(PENDING)
+  transactionId   String?        @unique
+  paymentGateway  String?
+  metadata        Json?
+  paidAt          DateTime?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  
+  @@index([userId])
+  @@index([companyId])
+  @@index([paymentStatus])
+  @@index([transactionId])
+  @@map("consultation_payments")
+}
+
+model ConsultationPackage {
+  id              String              @id @default(uuid())
+  name            String
+  description     String              @db.Text
+  sessionsIncluded Int
+  price           Int
+  discount        Float               @default(0)
+  validityDays    Int                 @default(365)
+  features        Json
+  isActive        Boolean             @default(true)
+  type            ProfessionalType?
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+  
+  purchases       PackagePurchase[]
+  
+  @@index([isActive])
+  @@index([type])
+  @@map("consultation_packages")
+}
+
+model PackagePurchase {
+  id              String              @id @default(uuid())
+  packageId       String
+  package         ConsultationPackage @relation(fields: [packageId], references: [id], onDelete: Cascade)
+  companyId       String
+  company         Company             @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  purchasedBy     String
+  sessionsRemaining Int
+  expiresAt       DateTime
+  isActive        Boolean             @default(true)
+  purchasedAt     DateTime            @default(now())
+  
+  @@index([companyId])
+  @@index([packageId])
+  @@index([isActive])
+  @@map("package_purchases")
+}
+
+// ============================================
+// ENUMS
+// ============================================
+
+enum Role {
+  ADMIN
+  HR_MANAGER
+  EMPLOYEE
+}
+
+enum EvaluationType {
+  PERSONALITY
+  TECHNICAL
+  CULTURAL_FIT
+  PERFORMANCE
+}
+
+enum EvaluationStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+  EXPIRED
+}
+
+enum RiskLevel {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum EmployeeStatus {
+  ACTIVE
+  VACATION
+  INACTIVE
+  TERMINATED
+}
+
+enum ProjectStatus {
+  ACTIVE
+  ON_HOLD
+  COMPLETED
+  CANCELLED
+}
+
+enum TaskStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+  BLOCKED
+}
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum ProfessionalType {
+  PSYCHOLOGY
+  LAW
+}
+
+enum AvailabilityType {
+  ONLINE
+  IN_PERSON
+  BOTH
+}
+
+enum ProfessionalStatus {
+  PENDING
+  APPROVED
+  SUSPENDED
+  REJECTED
+}
+
+enum ConsultationType {
+  VIDEO
+  PHONE
+  IN_PERSON
+  CHAT
+}
+
+enum ConsultationStatus {
+  PENDING
+  CONFIRMED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+enum PaymentStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+  REFUNDED
+}
+
+enum PaymentMethod {
+  CREDIT_CARD
+  DEBIT_CARD
+  BANK_TRANSFER
+  PSE
+  CASH
+  CORPORATE_ACCOUNT
+}
